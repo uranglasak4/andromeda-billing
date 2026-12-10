@@ -60,7 +60,7 @@
                                     <div class="input-group input-group-lg">
                                         <span class="input-group-text bg-white fw-bold text-muted">+62</span>
                                         <input type="tel" class="form-control" name="nomor_wa" placeholder="81234567xxx"
-                                            maxlength="12" oninput="this.value = this.value.replace(/[^0-9]/g, '')" required
+                                            maxlength="12" oninput="this.value = this.value.replace(/[^0-9]/g, '')"
                                             autocomplete="off">
                                     </div>
                                 </div>

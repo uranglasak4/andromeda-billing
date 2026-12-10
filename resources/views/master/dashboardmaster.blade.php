@@ -226,8 +226,12 @@
                         <!-- Waiting List Aktif (Kolom Kanan) -->
                         <div class="col-6">
                             <div class="card" style="height: 260px;">
-                                <div class="card-header bg-yellow-lt p-2">
+                                <div
+                                    class="card-header bg-yellow-lt p-2 d-flex justify-content-between align-items-center">
                                     <h4 class="card-title text-dark m-0" style="font-size: 0.85rem;">Waiting List</h4>
+                                    <span class="badge bg-yellow text-black" style="font-size: 0.65rem;">
+                                        {{ $waitingLists->count() }}
+                                    </span>
                                 </div>
                                 <div class="table-responsive" style="max-height: 215px; overflow-y: auto;">
                                     <table class="table table-vcenter card-table" style="font-size: 0.8rem;">
@@ -239,11 +243,44 @@
                                         </thead>
                                         <tbody>
                                             @forelse($waitingLists as $wl)
+                                                @php
+                                                    $st = strtolower($wl->status ?? '');
+                                                    $tipe = strtolower($wl->tipe ?? '');
+
+                                                    if ($st === 'call') {
+                                                        $badgeClass = 'bg-success text-white';
+                                                        $badgeText = 'Dipanggil';
+                                                    } elseif ($st === 'verified') {
+                                                        $badgeClass = 'bg-azure text-white';
+                                                        $badgeText = 'Verified';
+                                                    } elseif ($tipe === 'onsite' && $st === 'waiting') {
+                                                        $badgeClass = 'bg-yellow text-black';
+                                                        $badgeText = 'On-Site';
+                                                    } elseif ($st === 'not_verified') {
+                                                        $badgeClass = 'bg-warning text-dark';
+                                                        $badgeText = 'Belum Verif L2';
+                                                    } elseif ($st === 'pending') {
+                                                        $badgeClass = 'bg-secondary text-white';
+                                                        $badgeText = 'Pending OTP';
+                                                    } else {
+                                                        $badgeClass = 'bg-yellow text-black';
+                                                        $badgeText = ucfirst($wl->status ?? 'Waiting');
+                                                    }
+                                                @endphp
                                                 <tr>
-                                                    <td class="p-2 font-weight-bold">{{ $wl->customer_name }}</td>
+                                                    <td class="p-2 font-weight-bold">
+                                                        <div>{{ $wl->customer_name }}</div>
+                                                        @if (!empty($wl->tipe))
+                                                            <small class="text-muted" style="font-size: 0.65rem;">
+                                                                {{ strtoupper($wl->tipe) }}
+                                                            </small>
+                                                        @endif
+                                                    </td>
                                                     <td class="p-2 text-end">
-                                                        <span class="badge bg-yellow text-black"
-                                                            style="font-size: 0.65rem;">Waiting</span>
+                                                        <span class="badge {{ $badgeClass }}"
+                                                            style="font-size: 0.65rem;">
+                                                            {{ $badgeText }}
+                                                        </span>
                                                     </td>
                                                 </tr>
                                             @empty
@@ -261,48 +298,47 @@
                 </div>
             </div>
         </div>
-    </div>
 
-    <!-- Script Chart.js -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script>
-        document.addEventListener("DOMContentLoaded", function() {
-            const ctx = document.getElementById('chartOmzet').getContext('2d');
-            new Chart(ctx, {
-                type: 'line',
-                data: {
-                    labels: {!! json_encode($chartDates ?? []) !!},
-                    datasets: [{
-                        label: 'Omzet (Rp)',
-                        data: {!! json_encode($chartOmset ?? []) !!},
-                        borderColor: '#206bc4',
-                        backgroundColor: 'rgba(32, 107, 196, 0.1)',
-                        fill: true,
-                        tension: 0.3,
-                        pointRadius: 3,
-                        pointBackgroundColor: '#206bc4'
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    plugins: {
-                        legend: {
-                            display: false
-                        }
+        <!-- Script Chart.js -->
+        <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+        <script>
+            document.addEventListener("DOMContentLoaded", function() {
+                const ctx = document.getElementById('chartOmzet').getContext('2d');
+                new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: {!! json_encode($chartDates ?? []) !!},
+                        datasets: [{
+                            label: 'Omzet (Rp)',
+                            data: {!! json_encode($chartOmset ?? []) !!},
+                            borderColor: '#206bc4',
+                            backgroundColor: 'rgba(32, 107, 196, 0.1)',
+                            fill: true,
+                            tension: 0.3,
+                            pointRadius: 3,
+                            pointBackgroundColor: '#206bc4'
+                        }]
                     },
-                    scales: {
-                        y: {
-                            beginAtZero: true,
-                            ticks: {
-                                precision: 0,
-                                callback: function(value) {
-                                    return 'Rp ' + value.toLocaleString('id-ID');
+                    options: {
+                        responsive: true,
+                        plugins: {
+                            legend: {
+                                display: false
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                ticks: {
+                                    precision: 0,
+                                    callback: function(value) {
+                                        return 'Rp ' + value.toLocaleString('id-ID');
+                                    }
                                 }
                             }
                         }
                     }
-                }
+                });
             });
-        });
-    </script>
-@endsection
+        </script>
+    @endsection

@@ -37,7 +37,19 @@ class MasterController extends Controller
 
         // 4. Hitung jumlah meja yang sedang terisi
         $mejaTerisi = $tables->whereIn('status', ['playing', 'personal'])->count();
-        $waitingLists = \App\Models\WaitingList::where('status', 'waiting')->get();
+
+        $waitingLists = \App\Models\WaitingList::whereDate('created_at', \Carbon\Carbon::today())
+            ->whereIn('status', ['waiting', 'not_verified', 'verified', 'call'])
+            ->orderByRaw("
+                CASE
+                    WHEN status = 'call' THEN 1
+                    WHEN tipe = 'onsite' OR status = 'verified' THEN 2
+                    WHEN status = 'not_verified' THEN 3
+                    ELSE 4
+                END ASC
+            ")
+            ->orderBy('created_at', 'asc')
+            ->get();
 
         // 5. Breakdown Billing & FnB
         $billingHariIni = Transaction::where('status', 'finished')
