@@ -136,7 +136,7 @@ class DatabaseSeeder extends Seeder
         );
         \App\Models\Setting::updateOrCreate(
             ['key' => 'nearly_warning_minutes'],
-            ['value' => 20]
+            ['value' => 10] // Default 10 menit
         );
         \App\Models\Setting::updateOrCreate(
             ['key' => 'regist_wl_website'],
