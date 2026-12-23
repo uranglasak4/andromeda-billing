@@ -62,7 +62,9 @@
                                     <td>Rp {{ number_format($p->hpp, 0, ',', '.') }}</td>
                                     <td>Rp {{ number_format($p->price, 0, ',', '.') }}</td>
                                     <td>
-                                        <span class="badge {{ $p->stock <= $p->min_stock ? 'bg-danger' : 'bg-success' }}">
+                                        <span
+                                            class="badge text-white fw-bold {{ $p->stock <= $p->min_stock ? 'bg-danger' : 'bg-success' }}"
+                                            style="background-color: {{ $p->stock <= $p->min_stock ? '#d63939' : '#2fb344' }} !important; color: #ffffff !important;">
                                             {{ $p->stock }}
                                         </span>
                                     </td>
@@ -250,7 +252,8 @@
                     <div class="modal-body">
                         <div class="mb-3">
                             <label class="form-label required">Nama Produk</label>
-                            <input type="text" class="form-control" name="name" id="edit-name" maxlength="50" required>
+                            <input type="text" class="form-control" name="name" id="edit-name" maxlength="50"
+                                required>
                         </div>
                         <div class="row">
                             <div class="col-lg-6">

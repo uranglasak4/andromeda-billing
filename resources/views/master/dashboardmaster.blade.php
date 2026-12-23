@@ -5,21 +5,23 @@
         <div class="container-xl">
             <!-- TOP STATS CARDS (4 CARDS SEJAJAR) -->
             <div class="row row-cards mb-4">
-                <!-- Card 1: Omzet Hari Ini + Breakdown -->
+                <!-- Card 1: Omzet Hari Ini -->
                 <div class="col-sm-6 col-lg-3">
                     <div class="card card-sm bg-primary text-white">
                         <div class="card-body">
                             <div class="row align-items-center">
                                 <div class="col-auto">
-                                    <span class="bg-white-transparent text-white avatar">
-                                        <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24"
-                                            viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none"
-                                            stroke-linecap="round" stroke-linejoin="round">
+                                    <span class="avatar text-white" style="background-color: rgba(255, 255, 255, 0.2);">
+                                        <!-- Tabler: currency-dollar / coin -->
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="icon"
+                                            style="width: 24px; height: 24px; display: block;" viewBox="0 0 24 24"
+                                            stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round"
+                                            stroke-linejoin="round">
                                             <path stroke="none" d="M0 0h24v24H0z" fill="none" />
-                                            <path d="M16.7 8a3 3 0 1 0 -2.7 -2" />
-                                            <path d="M12 8a3 3 0 1 0 -4.9 0" />
-                                            <path d="M8 12a3 3 0 1 0 1.9 3" />
-                                            <path d="M12 16a3 3 0 1 0 4.6 -1" />
+                                            <path d="M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0" />
+                                            <path
+                                                d="M14.8 9a2 2 0 0 0 -1.8 -1h-2a2 2 0 0 0 0 4h2a2 2 0 0 1 0 4h-2a2 2 0 0 1 -1.8 -1" />
+                                            <path d="M12 7v2m0 6v2" />
                                         </svg>
                                     </span>
                                 </div>
@@ -42,14 +44,20 @@
                         <div class="card-body">
                             <div class="row align-items-center">
                                 <div class="col-auto">
-                                    <span class="bg-white-transparent text-white avatar">
-                                        <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24"
-                                            viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none"
-                                            stroke-linecap="round" stroke-linejoin="round">
+                                    <span class="avatar text-white" style="background-color: rgba(255, 255, 255, 0.2);">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"
+                                            viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                            stroke-linecap="round" stroke-linejoin="round"
+                                            class="icon icon-tabler icons-tabler-outline icon-tabler-columns">
                                             <path stroke="none" d="M0 0h24v24H0z" fill="none" />
-                                            <path d="M12 13m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" />
-                                            <path d="M13.45 11.55l2.05 -2.05" />
-                                            <path d="M6.4 20a9 9 0 1 1 11.2 0z" />
+                                            <path d="M4 6l5.5 0" />
+                                            <path d="M4 10l5.5 0" />
+                                            <path d="M4 14l5.5 0" />
+                                            <path d="M4 18l5.5 0" />
+                                            <path d="M14.5 6l5.5 0" />
+                                            <path d="M14.5 10l5.5 0" />
+                                            <path d="M14.5 14l5.5 0" />
+                                            <path d="M14.5 18l5.5 0" />
                                         </svg>
                                     </span>
                                 </div>
@@ -71,13 +79,16 @@
                         <div class="card-body">
                             <div class="row align-items-center">
                                 <div class="col-auto">
-                                    <span class="bg-white-transparent text-white avatar">
-                                        <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24"
-                                            viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none"
-                                            stroke-linecap="round" stroke-linejoin="round">
+                                    <span class="avatar text-white" style="background-color: rgba(255, 255, 255, 0.2);">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"
+                                            viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                            stroke-linecap="round" stroke-linejoin="round"
+                                            class="icon icon-tabler icons-tabler-outline icon-tabler-users">
                                             <path stroke="none" d="M0 0h24v24H0z" fill="none" />
-                                            <path d="M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0" />
-                                            <path d="M12 7v5l3 3" />
+                                            <path d="M5 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" />
+                                            <path d="M3 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2" />
+                                            <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                                            <path d="M21 21v-2a4 4 0 0 0 -3 -3.85" />
                                         </svg>
                                     </span>
                                 </div>
@@ -97,13 +108,17 @@
                         <div class="card-body">
                             <div class="row align-items-center">
                                 <div class="col-auto">
-                                    <span class="bg-white-transparent text-white avatar">
-                                        <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24"
-                                            viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none"
-                                            stroke-linecap="round" stroke-linejoin="round">
+                                    <span class="avatar text-white" style="background-color: rgba(255, 255, 255, 0.2);">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"
+                                            viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                            stroke-linecap="round" stroke-linejoin="round"
+                                            class="icon icon-tabler icons-tabler-outline icon-tabler-user-key">
                                             <path stroke="none" d="M0 0h24v24H0z" fill="none" />
                                             <path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0" />
-                                            <path d="M6 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2" />
+                                            <path d="M6 21v-2a4 4 0 0 1 4 -4h5" />
+                                            <path d="M18.5 18.5l-3.5 3.5l-1.5 -1.5" />
+                                            <path d="M18.554 18.414a2 2 0 1 1 2.828 -2.828a2 2 0 0 1 -2.828 2.828" />
+                                            <path d="M16 19l1 1" />
                                         </svg>
                                     </span>
                                 </div>
@@ -112,7 +127,7 @@
                                     <div class="text-white h3 mb-0 text-truncate">
                                         {{ $activeCashier->name ?? 'Belum ada' }}
                                     </div>
-                                    <div class="small text-white-50 mt-1">Status: On-Duty</div>
+                                    <div class="small text-white-50 mt-1">Basis: Transaksi Aktif</div>
                                 </div>
                             </div>
                         </div>

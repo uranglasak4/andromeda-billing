@@ -38,10 +38,6 @@
                     <h3 class="card-title text-white fw-bold mb-0">⚡ KONFIGURASI PERINGATAN SISA WAKTU (NEARLY)</h3>
                 </div>
                 <div class="card-body py-4">
-                    <p class="text-muted small mb-3">
-                        Atur berapa menit sebelum billing habis, lampu meja akan <strong>berkedip 5x</strong>
-                        sebagai peringatan ke pemain bahwa waktu bermain hampir selesai.
-                    </p>
                     <form action="{{ route('master.tables.nearly-setting') }}" method="POST">
                         @csrf
                         <div class="row g-3">
