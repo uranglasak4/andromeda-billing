@@ -36,15 +36,8 @@ class WaitingListController extends Controller
         // AMBIL SELURUH DATA ANTREAN HARI INI (Semua Status)
         // -----------------------------------------------------------------------
         $allWaitingLists = WaitingList::where('created_at', '>=', self::activeWindowStart())
-            ->orderByRaw("
-            CASE
-                WHEN status = 'call' THEN 1
-                WHEN tipe = 'onsite' OR status = 'verified' THEN 2
-                WHEN status = 'not_verified' THEN 3
-                ELSE 4
-            END ASC
-        ")
             ->orderBy('created_at', 'asc')
+            ->orderBy('id', 'asc')
             ->get();
 
         // -----------------------------------------------------------------------
@@ -193,7 +186,8 @@ class WaitingListController extends Controller
 
             // Cek kuota online (hitung antrean aktif yang sudah lolos Lapis 1 dan yang terverifikasi)
             $maxOnlineQueue = Setting::where('key', 'max_online_queue')->value('value') ?? 15;
-            $currentOnlineCount = WaitingList::where('tipe', 'online')
+            $currentOnlineCount = WaitingList::where('created_at', '>=', self::activeWindowStart())
+                ->where('tipe', 'online')
                 ->whereIn('status', ['not_verified', 'verified'])
                 ->count();
 

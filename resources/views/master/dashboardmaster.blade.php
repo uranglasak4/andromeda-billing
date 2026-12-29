@@ -38,6 +38,11 @@
                     </div>
                 </div>
 
+                @php
+                    $maintenanceCount = $tables->where('status', 'maintenance')->count();
+                    $usableTablesCount = max(0, $tables->count() - $maintenanceCount);
+                    $emptyTablesCount = max(0, $usableTablesCount - $mejaTerisi);
+                @endphp
                 <!-- Card 2: Meja Terisi -->
                 <div class="col-sm-6 col-lg-3">
                     <div class="card card-sm bg-success text-white">
@@ -63,9 +68,12 @@
                                 </div>
                                 <div class="col">
                                     <div class="font-weight-medium">Meja Terisi</div>
-                                    <div class="text-white h2 mb-0">{{ $mejaTerisi }} / {{ $tables->count() }}</div>
+                                    <div class="text-white h2 mb-0">{{ $mejaTerisi }} / {{ $usableTablesCount }}</div>
                                     <div class="small text-white-50 mt-1">
-                                        {{ $tables->count() - $mejaTerisi }} Meja Kosong
+                                        {{ $emptyTablesCount }} Meja Kosong
+                                        @if ($maintenanceCount > 0)
+                                            • {{ $maintenanceCount }} Maintenance
+                                        @endif
                                     </div>
                                 </div>
                             </div>

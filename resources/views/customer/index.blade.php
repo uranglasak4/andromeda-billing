@@ -179,6 +179,8 @@
         }, 1000);
 
         let hasAvailableTable = false;
+        let availableTablesCount = 0;
+        let currentWaitingCount = 0;
         let currentOnlineCount = 0;
         let maxOnlineLimit = 0;
         let nearlyWarningMinutes =
@@ -209,6 +211,7 @@
                     }
 
                     let checkAvailable = false;
+                    let checkAvailableCount = 0;
                     let tableGridHTML = '';
 
                     // 🔵 UBAH: Hitung antrean online aktif yang sudah lolos Lapis 1
@@ -282,7 +285,10 @@
                             textClass = 'text-muted';
                         }
 
-                        if (currentStatus === 'available' || currentStatus === 'timeout') checkAvailable = true;
+                        if (currentStatus === 'available' || currentStatus === 'timeout') {
+                            checkAvailable = true;
+                            checkAvailableCount++;
+                        }
 
                         tableGridHTML += `
                             <div class="col-6 col-sm-4 col-md-3">
@@ -299,6 +305,8 @@
 
                     document.getElementById('customer-table-grid').innerHTML = tableGridHTML;
                     hasAvailableTable = checkAvailable;
+                    availableTablesCount = checkAvailableCount;
+                    currentWaitingCount = waitingList.length;
 
                     // KODE BARU (Sorting Urutan & Styling Disabled untuk Layer 2 Unverified)
                     let waitingHTML = '';
@@ -358,8 +366,10 @@
                 return; // Menghentikan eksekusi logika pendaftaran di bawahnya
             }
 
-            // 🟢 JIKA STATUS ON (1): Jalankan logika bawaan milikmu tanpa ada perubahan
-            if (hasAvailableTable) {
+            // 🟢 JIKA STATUS ON (1): Selaras dengan logika WL (boleh daftar jika total WL >= meja kosong/timeout)
+            const canRegisterWl = currentWaitingCount >= availableTablesCount;
+
+            if (hasAvailableTable && !canRegisterWl) {
                 Swal.fire({
                     title: 'Meja Masih Tersedia! 🎱',
                     text: 'Masih ada meja biliar yang Ready. Kamu tidak perlu waiting list. Silakan langsung pesan ke kasir Andromeda!',

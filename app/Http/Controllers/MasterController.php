@@ -36,7 +36,7 @@ class MasterController extends Controller
             ->sum('grand_total');
 
         // 4. Hitung jumlah meja yang sedang terisi
-        $mejaTerisi = $tables->whereIn('status', ['playing', 'personal'])->count();
+        $mejaTerisi = $tables->whereIn('status', ['playing', 'nearly', 'personal'])->count();
 
         $waitingLists = \App\Models\WaitingList::where('created_at', '>=', WaitingListController::activeWindowStart())
             ->whereIn('status', ['waiting', 'not_verified', 'verified', 'call'])
@@ -520,6 +520,7 @@ class MasterController extends Controller
         // Ambil Seluruh Antrean Hari Ini
         $allWaitingLists = \App\Models\WaitingList::where('created_at', '>=', WaitingListController::activeWindowStart())
             ->orderBy('created_at', 'asc')
+            ->orderBy('id', 'asc')
             ->get();
 
         // Filter Data Masing-Masing Tab
