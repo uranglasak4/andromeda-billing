@@ -60,9 +60,14 @@ class UserController extends Controller
             return back()->with('error', 'Gagal! Anda tidak memiliki wewenang untuk mengubah data akun Master ini.');
         }
 
-        // PROTEKSI HIERARKI: Master biasa (Bukan ID 1) dilarang mengubah role siapapun jadi Master
-        if ($currentUserId !== 1 && $request->role === 'master' && $user->role !== 'master') {
-            return back()->with('error', 'Gagal! Hanya Owner Utama yang dapat menetapkan role Master.');
+        // PROTEKSI HIERARKI: Master biasa (Bukan ID 1) dilarang mengubah role siapapun
+        if ($currentUserId !== 1 && $request->role !== $user->role) {
+            return back()->with('error', 'Gagal! Hanya Owner Utama yang dapat mengubah role akun.');
+        }
+
+        // PROTEKSI DIRI SENDIRI: Tidak boleh menonaktifkan akun sendiri
+        if ($user->id === $currentUserId && (int) $request->is_active === 0) {
+            return back()->with('error', 'Gagal! Anda tidak dapat menonaktifkan akun Anda sendiri.');
         }
 
         $request->validate([
@@ -74,12 +79,18 @@ class UserController extends Controller
         ]);
 
         // Proteksi mutlak: Akun Owner Utama (ID 1) tidak boleh dinonaktifkan
-        $isActiveStatus = ($user->id === 1) ? true : $request->is_active;
+        if ($user->id === 1 || $user->id === $currentUserId) {
+            $isActiveStatus = true;
+        } else {
+            $isActiveStatus = (bool) $request->is_active;
+        }
+
+        $roleToSave = ($currentUserId !== 1) ? $user->role : $request->role;
 
         $data = [
             'name' => $request->name,
             'username' => $request->username,
-            'role' => $request->role,
+            'role' => $roleToSave,
             'is_active' => $isActiveStatus,
         ];
 

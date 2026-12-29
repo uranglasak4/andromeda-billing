@@ -181,6 +181,8 @@
         let hasAvailableTable = false;
         let currentOnlineCount = 0;
         let maxOnlineLimit = 0;
+        let nearlyWarningMinutes =
+            {{ (int) (\App\Models\Setting::where('key', 'nearly_warning_minutes')->value('value') ?? 20) }};
 
         function fetchLiveMonitorData() {
             fetch("{{ route('api.tables.status') }}")
@@ -193,6 +195,11 @@
 
                     const tables = data.tables || [];
                     const waitingList = data.waiting_list_monitor || [];
+
+                    if (data.nearly_warning_minutes !== undefined && data.nearly_warning_minutes !== null) {
+                        nearlyWarningMinutes = parseInt(data.nearly_warning_minutes, 10) || 20;
+                    }
+                    const nearlyThresholdMs = nearlyWarningMinutes * 60 * 1000;
 
                     if (data.max_online_queue) {
                         maxOnlineLimit = parseInt(data.max_online_queue);
@@ -230,7 +237,7 @@
                                 let minutes = Math.floor((diff % 3600000) / 60000).toString().padStart(2, '0');
                                 let seconds = Math.floor((diff % 60000) / 1000).toString().padStart(2, '0');
                                 timerDisplay = `${hours}:${minutes}:${seconds}`;
-                                if (diff <= 1200000) currentStatus = 'nearly';
+                                if (diff <= nearlyThresholdMs) currentStatus = 'nearly';
                             } else {
                                 timerDisplay = '00:00:00';
                                 currentStatus = 'timeout';
@@ -377,6 +384,5 @@
 
         fetchLiveMonitorData();
         setInterval(fetchLiveMonitorData, 1000);
-        let nearlyMinutes = {{ (int) (\App\Models\Setting::where('key', 'nearly_warning_minutes')->value('value') ?? 20) }};
     </script>
 @endsection

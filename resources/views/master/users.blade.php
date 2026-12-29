@@ -69,12 +69,20 @@
                                         @endif
                                     </td>
                                     <td>
-                                        <button class="btn btn-sm btn-primary" data-bs-toggle="modal"
-                                            data-bs-target="#modal-edit-user" data-id="{{ $u->id }}"
-                                            data-name="{{ $u->name }}" data-username="{{ $u->username }}"
-                                            data-role="{{ $u->role }}" data-active="{{ $u->is_active ? 1 : 0 }}">
-                                            Edit / Reset
-                                        </button>
+                                        @php
+                                            $isOwner = auth()->id() === 1;
+                                            $isSelf = $u->id === auth()->id();
+                                            $canEditUser = $isOwner || $isSelf || $u->role !== 'master';
+                                        @endphp
+
+                                        @if ($canEditUser)
+                                            <button class="btn btn-sm btn-primary" data-bs-toggle="modal"
+                                                data-bs-target="#modal-edit-user" data-id="{{ $u->id }}"
+                                                data-name="{{ $u->name }}" data-username="{{ $u->username }}"
+                                                data-role="{{ $u->role }}" data-active="{{ $u->is_active ? 1 : 0 }}">
+                                                Edit / Reset
+                                            </button>
+                                        @endif
 
                                         @if ($u->id !== 1 && (auth()->id() === 1 || $u->role !== 'master'))
                                             <form action="{{ route('master.users.toggle-status', $u->id) }}" method="POST"
@@ -165,15 +173,16 @@
 
                 <form id="form-edit-user" method="POST" action="">
                     @csrf
-                    @method('PUT')
                     <div class="modal-body">
                         <div class="mb-3">
                             <label class="form-label required">Nama Lengkap</label>
-                            <input type="text" class="form-control" name="name" id="edit-name" required maxlength="35">
+                            <input type="text" class="form-control" name="name" id="edit-name" required
+                                maxlength="35">
                         </div>
                         <div class="mb-3">
                             <label class="form-label required">Username</label>
-                            <input type="text" class="form-control" name="username" id="edit-username" required maxlength="20">
+                            <input type="text" class="form-control" name="username" id="edit-username" required
+                                maxlength="20">
                         </div>
                         <div class="mb-3">
                             <label class="form-label">Ganti Password (Kosongkan jika tidak diubah)</label>
@@ -347,10 +356,10 @@
                         if (inputPassword) inputPassword.disabled = false;
                         if (btnSubmitEdit) btnSubmitEdit.disabled = false;
 
-                        // Kontrol Dropdown Status (Owner ID 1 tidak bisa dinonaktifkan)
-                        if (id === 1) {
+                        // Kontrol Dropdown Status (Owner ID 1 & diri sendiri tidak bisa dinonaktifkan)
+                        if (id === 1 || isSelf) {
                             selectActive.disabled = true;
-                            ensureHiddenInput(editForm, 'is_active', '1', true);
+                            ensureHiddenInput(editForm, 'is_active', active, true);
                         } else {
                             selectActive.disabled = false;
                             ensureHiddenInput(editForm, 'is_active', '', false);

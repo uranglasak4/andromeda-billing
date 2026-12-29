@@ -101,7 +101,7 @@ class AdminController extends Controller
 
         // Koreksi status otomatis jika waktu sewa meja sudah habis
         foreach ($tables as $table) {
-            if ($table->status === 'playing') {
+            if (in_array($table->status, ['playing', 'nearly'])) {
                 $activeTx = $table->transactions->first();
                 if ($activeTx && $activeTx->end_time) {
                     if ($now->greaterThanOrEqualTo(\Carbon\Carbon::parse($activeTx->end_time))) {

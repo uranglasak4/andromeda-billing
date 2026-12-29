@@ -1,5 +1,5 @@
 @extends('layouts.nav')
-@section('title', 'Manejemen FnB')
+@section('title', 'Manajemen FnB')
 @section('content')
     <div class="page-body">
         <div class="container-xl">
