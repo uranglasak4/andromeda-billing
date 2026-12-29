@@ -38,7 +38,7 @@ class MasterController extends Controller
         // 4. Hitung jumlah meja yang sedang terisi
         $mejaTerisi = $tables->whereIn('status', ['playing', 'personal'])->count();
 
-        $waitingLists = \App\Models\WaitingList::whereDate('created_at', \Carbon\Carbon::today())
+        $waitingLists = \App\Models\WaitingList::where('created_at', '>=', WaitingListController::activeWindowStart())
             ->whereIn('status', ['waiting', 'not_verified', 'verified', 'call'])
             ->orderByRaw("
                 CASE
@@ -510,6 +510,7 @@ class MasterController extends Controller
 
     public function waitingListSetting()
     {
+        WaitingListController::expireUnverifiedQueues();
         $verificationTime = Setting::where('key', 'verification_time')->value('value') ?? 15;
         $maxOnlineQueue = Setting::where('key', 'max_online_queue')->value('value') ?? 10;
 
@@ -517,7 +518,7 @@ class MasterController extends Controller
         $registWlWebsite = Setting::where('key', 'regist_wl_website')->value('value') ?? '1';
 
         // Ambil Seluruh Antrean Hari Ini
-        $allWaitingLists = \App\Models\WaitingList::whereDate('created_at', \Carbon\Carbon::today())
+        $allWaitingLists = \App\Models\WaitingList::where('created_at', '>=', WaitingListController::activeWindowStart())
             ->orderBy('created_at', 'asc')
             ->get();
 

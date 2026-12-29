@@ -272,7 +272,7 @@
                             bgClass = 'bg-maintenance';
                             statusText = 'MAINTENANCE';
                             timerDisplay = 'OFF';
-                            textClass = 'text-danger';
+                            textClass = 'text-muted';
                         }
 
                         if (currentStatus === 'available' || currentStatus === 'timeout') checkAvailable = true;
@@ -377,5 +377,6 @@
 
         fetchLiveMonitorData();
         setInterval(fetchLiveMonitorData, 1000);
+        let nearlyMinutes = {{ (int) (\App\Models\Setting::where('key', 'nearly_warning_minutes')->value('value') ?? 20) }};
     </script>
 @endsection

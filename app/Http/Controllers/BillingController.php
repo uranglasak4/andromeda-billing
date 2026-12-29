@@ -10,6 +10,7 @@ use App\Models\WaitingList;
 use App\Models\OrderFnb;
 use App\Models\Package;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
 
 class BillingController extends Controller
 {
@@ -261,7 +262,8 @@ class BillingController extends Controller
             'start_table' => 'required|integer',
             'end_table' => 'required|integer',
             'customer_name' => 'required|string|max:18',
-            'duration' => 'required'
+            'duration' => 'required',
+            'package_id' => 'nullable|integer|exists:packages,id',
         ]);
 
         $startTime = now();
@@ -274,73 +276,84 @@ class BillingController extends Controller
         if ($request->duration === 'personal') {
             $billingType = 'personal';
             $statusMeja = 'personal';
+            $packageId = null;
         } elseif ($request->duration === 'manual') {
             $billingType = 'hourly';
-            $duration = $request->manual_hours * 60;
+            $duration = (int) ($request->manual_hours ?? 1) * 60;
             $endTime = $startTime->copy()->addMinutes($duration);
+            $packageId = null;
         } else {
             $billingType = 'package';
             $duration = (int) $request->duration;
             $endTime = $startTime->copy()->addMinutes($duration);
 
-            if (!$packageId) {
-                $matchedPackage = \App\Models\Package::where('duration_value', $duration)->first();
-                $packageId = $matchedPackage ? $matchedPackage->id : null;
+            $package = null;
+            if ($packageId) {
+                $package = Package::with('fnbProducts')->find($packageId);
+            }
+
+            if (!$package) {
+                $package = Package::with('fnbProducts')
+                    ->where('is_active', true)
+                    ->where('duration_value', $duration)
+                    ->first();
+                $packageId = $package ? $package->id : null;
+            }
+
+            if (!$package) {
+                return back()->with('error', 'Paket promo tidak ditemukan atau sudah tidak aktif.');
             }
 
             // VALIDASI PROTEKSI HARI & JAM PAKET (Sama seperti method openTable)
-            if ($packageId) {
-                $package = \App\Models\Package::find($packageId);
+            $now = Carbon::now();
+            $currentTime = $now->format('H:i:s');
+            $todayISO = (string) $now->dayOfWeekIso;
 
-                if ($package) {
-                    $now = \Carbon\Carbon::now();
-                    $currentTime = $now->format('H:i:s');
-                    $todayISO = (string) $now->dayOfWeekIso;
+            $weekdayRule = \App\Models\PricingRule::where('day_type', 'weekday')->first();
+            $weekendRule = \App\Models\PricingRule::where('day_type', 'weekend')->first();
 
-                    $weekdayRule = \App\Models\PricingRule::where('day_type', 'weekday')->first();
-                    $weekendRule = \App\Models\PricingRule::where('day_type', 'weekend')->first();
+            $weekdayDays = $weekdayRule && $weekdayRule->active_days
+                ? explode(',', $weekdayRule->active_days)
+                : ['1', '2', '3', '4'];
 
-                    $weekdayDays = $weekdayRule && $weekdayRule->active_days
-                        ? explode(',', $weekdayRule->active_days)
-                        : ['1', '2', '3', '4'];
+            $weekendDays = $weekendRule && $weekendRule->active_days
+                ? explode(',', $weekendRule->active_days)
+                : ['5', '6', '7'];
 
-                    $weekendDays = $weekendRule && $weekendRule->active_days
-                        ? explode(',', $weekendRule->active_days)
-                        : ['5', '6', '7'];
+            $isTodayWeekday = in_array($todayISO, $weekdayDays);
+            $isTodayWeekend = in_array($todayISO, $weekendDays);
 
-                    $isTodayWeekday = in_array($todayISO, $weekdayDays);
-                    $isTodayWeekend = in_array($todayISO, $weekendDays);
+            $pkgDayType = strtolower($package->day_type);
 
-                    $pkgDayType = strtolower($package->day_type);
+            if ($pkgDayType === 'weekend' && !$isTodayWeekend) {
+                return back()->with('error', 'Paket promo ini hanya berlaku pada hari Weekend.');
+            }
 
-                    if ($pkgDayType === 'weekend' && !$isTodayWeekend) {
-                        return back()->with('error', 'Paket promo ini hanya berlaku pada hari Weekend.');
-                    }
+            if ($pkgDayType === 'weekday' && !$isTodayWeekday) {
+                return back()->with('error', 'Paket promo ini hanya berlaku pada hari Weekday.');
+            }
 
-                    if ($pkgDayType === 'weekday' && !$isTodayWeekday) {
-                        return back()->with('error', 'Paket promo ini hanya berlaku pada hari Weekday.');
-                    }
+            if ($package->active_from && $package->active_to) {
+                $pkgStart = Carbon::parse($package->active_from)->format('H:i:s');
+                $pkgEnd = Carbon::parse($package->active_to)->format('H:i:s');
 
-                    if ($package->active_from && $package->active_to) {
-                        $pkgStart = \Carbon\Carbon::parse($package->active_from)->format('H:i:s');
-                        $pkgEnd = \Carbon\Carbon::parse($package->active_to)->format('H:i:s');
+                $isTimeValid = false;
+                if ($pkgStart <= $pkgEnd) {
+                    $isTimeValid = ($currentTime >= $pkgStart && $currentTime <= $pkgEnd);
+                } else {
+                    $isTimeValid = ($currentTime >= $pkgStart || $currentTime <= $pkgEnd);
+                }
 
-                        $isTimeValid = false;
-                        if ($pkgStart <= $pkgEnd) {
-                            $isTimeValid = ($currentTime >= $pkgStart && $currentTime <= $pkgEnd);
-                        } else {
-                            $isTimeValid = ($currentTime >= $pkgStart || $currentTime <= $pkgEnd);
-                        }
-
-                        if (!$isTimeValid) {
-                            return back()->with('error', 'Paket promo ini sedang tidak aktif pada jam sekarang.');
-                        }
-                    }
+                if (!$isTimeValid) {
+                    return back()->with('error', 'Paket promo ini sedang tidak aktif pada jam sekarang.');
                 }
             }
         }
 
-        $tables = PoolTable::whereBetween('table_number', [$request->start_table, $request->end_table])
+        $minTable = min((int) $request->start_table, (int) $request->end_table);
+        $maxTable = max((int) $request->start_table, (int) $request->end_table);
+
+        $tables = PoolTable::whereBetween('table_number', [$minTable, $maxTable])
             ->where('status', 'available')
             ->get();
 
@@ -348,28 +361,31 @@ class BillingController extends Controller
             return back()->with('error', 'Gagal menembak billing massal! Tidak ada meja kosong di rentang tersebut.');
         }
 
-        foreach ($tables as $table) {
-            $table->update(['status' => $statusMeja]);
+        $packageWithFnb = ($billingType === 'package' && $packageId)
+            ? Package::with('fnbProducts')->find($packageId)
+            : null;
 
-            $transaction = Transaction::create([
-                'created_by' => auth()->id() ?? 1,
-                'pool_table_id' => $table->id,
-                'customer_name' => strtoupper($request->customer_name) . " (M-{$table->table_number})",
-                'billing_type' => $billingType,
-                'package_id' => $packageId,
-                'start_time' => $startTime,
-                'end_time' => $endTime,
-                'duration' => $duration,
-                'status' => 'running',
-            ]);
+        \Illuminate\Support\Facades\DB::transaction(function () use ($tables, $statusMeja, $request, $billingType, $packageId, $startTime, $endTime, $duration, $packageWithFnb) {
+            foreach ($tables as $table) {
+                $table->update(['status' => $statusMeja]);
 
-            if ($billingType === 'package' && $packageId) {
-                $package = \App\Models\Package::with('fnbProducts')->find($packageId);
-                if ($package && $package->fnbProducts->count() > 0) {
-                    foreach ($package->fnbProducts as $fnb) {
+                $transaction = Transaction::create([
+                    'created_by' => auth()->id() ?? 1,
+                    'pool_table_id' => $table->id,
+                    'customer_name' => strtoupper($request->customer_name) . " (M-{$table->table_number})",
+                    'billing_type' => $billingType,
+                    'package_id' => $packageId,
+                    'start_time' => $startTime,
+                    'end_time' => $endTime,
+                    'duration' => $duration,
+                    'status' => 'running',
+                ]);
+
+                if ($packageWithFnb && $packageWithFnb->fnbProducts->count() > 0) {
+                    foreach ($packageWithFnb->fnbProducts as $fnb) {
                         $includeQty = $fnb->pivot->stock ?? 1;
 
-                        \App\Models\OrderFnb::create([
+                        OrderFnb::create([
                             'transaction_id' => $transaction->id,
                             'fnb_product_id' => $fnb->id,
                             'customer_name' => $transaction->customer_name,
@@ -383,7 +399,7 @@ class BillingController extends Controller
                     }
                 }
             }
-        }
+        });
 
         return back()->with('success', 'BOOM! Billing Massal Roket dimulai untuk ' . $tables->count() . ' meja sekaligus!');
     }

@@ -14,21 +14,11 @@ class WaitingListController extends Controller
     // 1. TAMPILKAN HALAMAN UTAMA KASIR + CEK OTOMATIS EXPIRED LAPIS 2
     public function index()
     {
+        // Jalankan auto-expired Lapis 2 sesuai setting master (verification_time)
+        self::expireUnverifiedQueues();
+
         // Ambil menit regulasi dari setting master (contoh: 15 menit ke kasir)
         $limitMinutes = Setting::where('key', 'verification_time')->value('value') ?? 15;
-
-        // [ONLINE WEB - LAPIS 2]: Otomatis Expired jika telat datang/lapor ke kasir
-        $unverifiedQueues = WaitingList::where('tipe', 'online')
-            ->where('status', 'not_verified')
-            ->get();
-
-        foreach ($unverifiedQueues as $queue) {
-            // Gunakan verified_at (waktu lolos Lapis 1) sebagai acuan hitung 15 menit
-            $startTime = $queue->verified_at ?? $queue->created_at;
-            if (Carbon::parse($startTime)->addMinutes((int) $limitMinutes)->isPast()) {
-                $queue->update(['status' => 'expired']);
-            }
-        }
 
         // -----------------------------------------------------------------------
         // HITUNG STATUS MEJA VS ANTREAN SESUAI LOGIKA
@@ -36,7 +26,7 @@ class WaitingListController extends Controller
         // -----------------------------------------------------------------------
         $availableTables = PoolTable::whereIn('status', ['available', 'timeout'])->count();
 
-        $totalWaiting = WaitingList::whereDate('created_at', Carbon::today())
+        $totalWaiting = WaitingList::where('created_at', '>=', self::activeWindowStart())
             ->whereIn('status', ['waiting', 'not_verified', 'verified', 'call'])
             ->count();
 
@@ -45,7 +35,7 @@ class WaitingListController extends Controller
         // -----------------------------------------------------------------------
         // AMBIL SELURUH DATA ANTREAN HARI INI (Semua Status)
         // -----------------------------------------------------------------------
-        $allWaitingLists = WaitingList::whereDate('created_at', Carbon::today())
+        $allWaitingLists = WaitingList::where('created_at', '>=', self::activeWindowStart())
             ->orderByRaw("
             CASE
                 WHEN status = 'call' THEN 1
@@ -124,7 +114,7 @@ class WaitingListController extends Controller
 
         // Hitung ketersediaan meja vs antrean saat ini
         $availableTables = PoolTable::whereIn('status', ['available', 'timeout'])->count();
-        $totalWaiting = WaitingList::whereDate('created_at', Carbon::today())
+        $totalWaiting = WaitingList::where('created_at', '>=', self::activeWindowStart())
             ->whereIn('status', ['waiting', 'not_verified', 'verified', 'call'])
             ->count();
 
@@ -178,8 +168,11 @@ class WaitingListController extends Controller
             // -------------------------------------------------------
 
             // 🟢 PROTEKSI TOGGLE ONLINE WEBSITE (Fitur Baru)
-            $isRegistOpen = Setting::where('key', 'regist_wl_website')->value('value') ?? '1';
-            if ($isRegistOpen == '0') {
+            $rawRegist = Setting::where('key', 'regist_wl_website')->value('value');
+            $normalizedRegist = strtolower(trim((string) ($rawRegist ?? '1')));
+            $isRegistOpen = !in_array($normalizedRegist, ['0', 'false', 'off', 'disabled', 'no'], true);
+
+            if (!$isRegistOpen) {
                 return redirect()->back()->with('error', 'Pendaftaran antrean online melalui website sedang ditutup oleh pengelola.');
             }
 
@@ -247,7 +240,7 @@ class WaitingListController extends Controller
             'otp_code' => 'required|numeric'
         ]);
 
-        $waitingList = WaitingList::whereDate('created_at', Carbon::today())
+        $waitingList = WaitingList::where('created_at', '>=', self::activeWindowStart())
             ->where('otp', $request->otp_code)
             ->where('status', 'pending')
             ->latest()
@@ -337,5 +330,27 @@ class WaitingListController extends Controller
             'target' => $target,
             'message' => $message
         ]);
+    }
+
+    public static function expireUnverifiedQueues(): void
+    {
+        $limitMinutes = (int) (Setting::where('key', 'verification_time')->value('value') ?? 15);
+        $now = Carbon::now();
+
+        $unverifiedQueues = WaitingList::where('tipe', 'online')
+            ->where('status', 'not_verified')
+            ->get();
+
+        foreach ($unverifiedQueues as $queue) {
+            $startTime = Carbon::parse($queue->verified_at ?? $queue->created_at);
+            if ($startTime->copy()->addMinutes($limitMinutes)->lessThanOrEqualTo($now)) {
+                $queue->update(['status' => 'expired']);
+            }
+        }
+    }
+
+    public static function activeWindowStart(): Carbon
+    {
+        return Carbon::now()->subHours(24);
     }
 }

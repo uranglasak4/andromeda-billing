@@ -25,7 +25,7 @@ class AdminController extends Controller
         $packages = Package::where('is_active', true)->get();
 
         // 🟢 TAMBAHAN TAHAP 2: Ambil WL aktif (Status call, verified, waiting) untuk Dropdown Billing
-        $waitingCustomers = WaitingList::whereDate('created_at', Carbon::today())
+        $waitingCustomers = WaitingList::where('created_at', '>=', WaitingListController::activeWindowStart())
             ->whereIn('status', ['call', 'verified', 'waiting'])
             ->orderByRaw("
             CASE
@@ -89,6 +89,7 @@ class AdminController extends Controller
 
     public function getTablesStatus()
     {
+        WaitingListController::expireUnverifiedQueues();
         $now = now();
 
         // 1. Ambil semua data 16 meja biliar beserta transaksi aktifnya
@@ -111,11 +112,12 @@ class AdminController extends Controller
             }
         }
 
+
         // 2A. QUERY UNTUK ADMIN KASIR (HIERARKI PRESISI 3 TINGKAT)
         // Prioritas 1: Online Verified (status = 'verified')
         // Prioritas 2: On-Site Kasir (tipe = 'onsite')
         // Prioritas 3: Online Unverified (status = 'not_verified')
-        $waitingListAdmin = WaitingList::whereDate('created_at', Carbon::today())
+        $waitingListAdmin = WaitingList::where('created_at', '>=', WaitingListController::activeWindowStart())
             ->whereIn('status', ['waiting', 'not_verified', 'verified', 'call'])
             ->orderByRaw("
             CASE
@@ -128,8 +130,10 @@ class AdminController extends Controller
             ->orderBy('created_at', 'asc') // Urut kronologis jam daftar dalam kelompok yang sama
             ->get();
 
-        // 2B. QUERY UNTUK LIVE MONITOR (MURNI KRONOLOGIS JAM DAFTAR)
-        $waitingListMonitor = WaitingList::whereDate('created_at', Carbon::today())
+        $nearlyWarningMinutes = (int) (\App\Models\Setting::where('key', 'nearly_warning_minutes')->value('value') ?? 20);
+
+        // 2B. QUERY UNTUK LIVE MONITOR (menampilkan not_verified, menyembunyikan expired/failed/pending/no_show)
+        $waitingListMonitor = WaitingList::where('created_at', '>=', WaitingListController::activeWindowStart())
             ->whereIn('status', ['waiting', 'not_verified', 'verified', 'call'])
             ->orderBy('created_at', 'asc')
             ->get();
@@ -138,7 +142,8 @@ class AdminController extends Controller
         return response()->json([
             'tables' => $tables,
             'waiting_list' => $waitingListAdmin,          // Dipakai Admin Kasir
-            'waiting_list_monitor' => $waitingListMonitor // Dipakai Live Monitor Board
+            'waiting_list_monitor' => $waitingListMonitor, // Dipakai Live Monitor Board
+            'nearly_warning_minutes' => $nearlyWarningMinutes,
         ]);
     }
 }

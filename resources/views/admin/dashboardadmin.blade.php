@@ -498,6 +498,7 @@
                 </div>
                 <form action="{{ route('billing.mass-open') }}" method="POST">
                     @csrf
+                    <input type="hidden" name="package_id" id="rocket-input-package-id" value="">
                     <div class="modal-body">
                         <div class="alert alert-important alert-warning small py-2 mb-3">
                             Fitur ini otomatis melewati meja yang sedang terisi (Playing/Maintenance).
@@ -1147,8 +1148,10 @@
             const selectedOption = selector.options[selector.selectedIndex];
             const type = selectedOption.getAttribute('data-type');
             const manualContainer = document.getElementById('rocket-manual-duration-container');
+            const inputPackageId = document.getElementById('rocket-input-package-id');
 
             manualContainer.classList.add('d-none');
+            if (inputPackageId) inputPackageId.value = '';
 
             const displayHarga = document.getElementById('rocket-display-harga');
             const summaryMeja = document.getElementById('rocket-summary-meja');
@@ -1161,6 +1164,8 @@
                 if (displayHarga) displayHarga.innerText = minCharge.toLocaleString('id-ID');
                 if (summaryMeja) summaryMeja.innerText = summaryMeja.innerText;
             } else if (type === 'package') {
+                const pkgId = selectedOption.getAttribute('data-package-id');
+                if (inputPackageId) inputPackageId.value = pkgId || '';
                 calculateRocketPrice();
             }
         }
@@ -1382,5 +1387,19 @@
 
             return confirm('Proses pembayaran dan selesaikan billing?');
         };
+
+        const rocketForm = document.getElementById('form-rocket-billing');
+        if (rocketForm) {
+            rocketForm.addEventListener('submit', function() {
+                const selector = document.getElementById('rocket-billing-selector');
+                const inputPackageId = document.getElementById('rocket-input-package-id');
+                if (selector && selector.selectedIndex >= 0 && inputPackageId) {
+                    const opt = selector.options[selector.selectedIndex];
+                    inputPackageId.value = opt.getAttribute('data-type') === 'package' ?
+                        (opt.getAttribute('data-package-id') || '') :
+                        '';
+                }
+            });
+        }
     </script>
 @endsection
